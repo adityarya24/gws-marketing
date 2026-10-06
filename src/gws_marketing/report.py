@@ -9,7 +9,7 @@ and is compared with the seven days before it.
 from __future__ import annotations
 
 import argparse
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 LAG_DAYS = 3
@@ -44,7 +44,7 @@ def _change(now: float, before: float) -> str:
 
 
 def build_report(client: Any, site_url: str, inspect_urls: list[str], today: date | None = None) -> str:
-    (start, end), (prev_start, prev_end) = week_ranges(today or date.today())
+    (start, end), (prev_start, prev_end) = week_ranges(today or datetime.now().astimezone().date())
     queries = client.search_analytics(site_url, start, end, dimensions=["query"], row_limit=1000)
     prev_queries = client.search_analytics(site_url, prev_start, prev_end, dimensions=["query"], row_limit=1000)
     pages = client.search_analytics(site_url, start, end, dimensions=["page"], row_limit=10)
