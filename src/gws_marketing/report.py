@@ -13,6 +13,8 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from googleapiclient.errors import HttpError
+
 LAG_DAYS = 3
 
 
@@ -49,7 +51,7 @@ def _inspect(client: Any, site_url: str, url: str, tries: int = 3, wait: float =
     for attempt in range(tries):
         try:
             return client.inspect_url(site_url, url).get("indexStatusResult", {})
-        except Exception:  # one flaky URL must not sink the whole weekly report
+        except HttpError:  # one flaky URL must not sink the whole weekly report
             if attempt < tries - 1:
                 time.sleep(wait)
     return None

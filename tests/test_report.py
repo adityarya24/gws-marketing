@@ -1,5 +1,8 @@
 from datetime import date
 
+import httplib2
+from googleapiclient.errors import HttpError
+
 from gws_marketing.report import build_report, totals, week_ranges
 
 
@@ -53,7 +56,7 @@ class FlakyInspectClient(FakeClient):
 
     def inspect_url(self, site_url, url):
         self.calls += 1
-        raise RuntimeError("HttpError 500 Internal error encountered.")
+        raise HttpError(httplib2.Response({"status": 500}), b"Internal error encountered.")
 
 
 def test_report_survives_inspection_errors(monkeypatch):
