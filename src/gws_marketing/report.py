@@ -9,6 +9,7 @@ and is compared with the seven days before it.
 from __future__ import annotations
 
 import argparse
+import time
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -43,6 +44,17 @@ def _change(now: float, before: float) -> str:
     return f"{pct:+.0f}%"
 
 
+def _inspect(client: Any, site_url: str, url: str, tries: int = 3, wait: float = 5.0) -> dict[str, Any] | None:
+    """URL Inspection sometimes answers 500 "Internal error"; retry, then give up on this URL only."""
+    for attempt in range(tries):
+        try:
+            return client.inspect_url(site_url, url).get("indexStatusResult", {})
+        except Exception:  # one flaky URL must not sink the whole weekly report
+            if attempt < tries - 1:
+                time.sleep(wait)
+    return None
+
+
 def build_report(client: Any, site_url: str, inspect_urls: list[str], today: date | None = None) -> str:
     (start, end), (prev_start, prev_end) = week_ranges(today or datetime.now().astimezone().date())
     queries = client.search_analytics(site_url, start, end, dimensions=["query"], row_limit=1000)
@@ -73,7 +85,10 @@ def build_report(client: Any, site_url: str, inspect_urls: list[str], today: dat
     if inspect_urls:
         lines += ["", "Index status:"]
         for url in inspect_urls:
-            status = client.inspect_url(site_url, url).get("indexStatusResult", {})
+            status = _inspect(client, site_url, url)
+            if status is None:
+                lines.append(f"- {url}: check failed (Google API error), try next week")
+                continue
             crawled = (status.get("lastCrawlTime") or "never")[:10]
             lines.append(f"- {url}: {status.get('coverageState', 'unknown')} (crawled {crawled})")
 

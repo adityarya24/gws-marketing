@@ -45,3 +45,21 @@ def test_report_flags_new_queries_and_index_status():
     assert "janma patrika" not in new_section
     assert "https://example.com/: Submitted and indexed (crawled 2026-09-26)" in text
     assert "sitemap.xml: read 2026-09-26, errors 0" in text
+
+
+class FlakyInspectClient(FakeClient):
+    def __init__(self):
+        self.calls = 0
+
+    def inspect_url(self, site_url, url):
+        self.calls += 1
+        raise RuntimeError("HttpError 500 Internal error encountered.")
+
+
+def test_report_survives_inspection_errors(monkeypatch):
+    monkeypatch.setattr("gws_marketing.report.time.sleep", lambda s: None)
+    client = FlakyInspectClient()
+    text = build_report(client, "sc-domain:example.com", ["https://example.com/"], today=date(2026, 9, 27))
+    assert client.calls == 3
+    assert "https://example.com/: check failed (Google API error)" in text
+    assert "sitemap.xml: read 2026-09-26" in text
