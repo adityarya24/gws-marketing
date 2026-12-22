@@ -167,3 +167,14 @@ nudge; request indexing by hand for important pages.
 | Approval-gated writes (Gmail send, Calendar events, Drive mutations) | product design |
 | Business Profile reads | Google API access approval |
 | Google Ads tools | Ads developer token (Basic Access) |
+
+## Pre-push check
+
+Run once per clone, after creating `.venv` and installing `.[dev]`:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Each push then runs `ruff check .` and `pytest -q` on the exact commit first, the
+same steps as CI, and stops if either fails.
